@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>第 4 章｜頻域轉換（Frequency-Domain Transformations）｜多媒體學習站</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header>
+      <p>INTRODUCTION TO MULTIMEDIA COMMUNICATIONS</p>
+      <h1>第 4 章｜頻域轉換（Frequency-Domain Transformations）</h1>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="resources.html">Resource Library</a>
+        <a href="contributions.html">Contribution</a>
+        <a href="requirements.html">作業要求</a>
+        <a href="github-guide.html">GitHub 教學</a>
+      </nav>
+    </header>
+    <main>
+      <section>
+        <h2>章節主題與負責人</h2>
+        <p>章節名稱：頻域轉換（Frequency-Domain Transformations）｜姓名：黃睿竑｜學號：待填</p>
+
+        <h2>核心概念</h2>
+        <p>
+          一般數位影像在取樣與量化後（見<a href="section-1.html">第 1 章：數位多媒體表示法</a>），是以二維像素矩陣儲存，稱為<strong>空間域（Spatial Domain）</strong>，每個座標記錄的是亮度或色彩強度。不過在壓縮或濾除雜訊時，單看個別像素很難判斷哪些資訊重要，因此實務上常把資料轉進<strong>頻域（Frequency Domain）</strong>，改用「數值變化的快慢」來描述畫面：低頻對應平滑的背景與整體輪廓，高頻則代表邊緣、細微紋理與雜訊。
+        </p>
+        <p>
+          多媒體處理中最常用的三種頻域轉換各有側重。<strong>DFT（離散傅立葉轉換）</strong>以複數指數為基底，輸出包含振幅與相位的全域頻譜，適合分析影像的週期性結構或濾除特定頻率干擾，但因隱含週期性延拓，影像兩端亮度落差容易引入額外高頻成分。<strong>DCT（離散餘弦轉換）</strong>只用實數餘弦基底，隱含偶對稱邊界延拓，能減少邊界跳變，把大部分視覺能量集中在少數低頻係數上（即能量集中特性），且運算不需複數，常搭配快速演算法使用（見<a href="section-6.html">第 6 章：高效率多媒體處理</a>）。<strong>DWT（離散小波轉換）</strong>則透過具局部性的小波函數做多解析度分解，把畫面分成低頻近似（LL）與各方向細節子帶（LH、HL、HH），同時保留頻率與空間位置資訊，能避免切塊轉換在低位元率下產生的方塊效應。
+        </p>
+
+        <h2>自製概念圖</h2>
+        <figure>
+          <img src="images/section4-freq-diagram.svg" alt="空間域像素區塊分別轉換至 DFT 全域頻譜、DCT 左上角低頻能量集中，以及 DWT 多解析度子帶（LL、LH、HL、HH）的概念對照圖">
+          <figcaption>
+            圖 4-1：空間域影像轉換至 DFT、DCT 與 DWT 的表示法差異概念圖。自製圖表，內容架構參考 ITU-T T.81、ITU-T T.800 標準與數位訊號處理教材自行繪製。
+          </figcaption>
+        </figure>
+
+        <h2>比較或結構化摘要</h2>
+        <table>
+          <tr>
+            <th>比較項目</th>
+            <th>DFT（離散傅立葉轉換）</th>
+            <th>DCT（Type-II 離散餘弦轉換）</th>
+            <th>DWT（離散小波轉換）</th>
+          </tr>
+          <tr>
+            <td>基底與輸出型態</td>
+            <td>複數指數函數；輸出複數係數（振幅與相位）</td>
+            <td>實數餘弦函數；輸出純實數係數</td>
+            <td>具局部性的小波函數；輸出多層次子帶係數</td>
+          </tr>
+          <tr>
+            <td>空間位置局部性</td>
+            <td>無（全域頻率分析）</td>
+            <td>區塊層級（通常切為 8×8 等固定區塊）</td>
+            <td>高（同時保留頻率與空間位置資訊）</td>
+          </tr>
+          <tr>
+            <td>邊界效應與能量集中</td>
+            <td>週期延拓易產生邊界不連續高頻</td>
+            <td>偶對稱延拓減少跳變，低頻能量高度集中</td>
+            <td>全圖或大圖塊分解，不易出現方塊效應</td>
+          </tr>
+          <tr>
+            <td>一維快速計算複雜度</td>
+            <td>經 FFT 約為 O(N log N)</td>
+            <td>經快速演算法約為 O(N log N)，且無複數運算</td>
+            <td>透過濾波器組實作可達 O(N)</td>
+          </tr>
+          <tr>
+            <td>代表應用與標準</td>
+            <td>頻譜分析、週期性雜訊濾波</td>
+            <td>JPEG、MPEG、H.264/AVC 區塊編碼</td>
+            <td>JPEG 2000、醫療影像、影像去噪</td>
+          </tr>
+        </table>
+        <p>表格資料來源：整理自 Ahmed, Natarajan &amp; Rao (1974)、ITU-T T.81 (1992)、ITU-T T.800 及 SciPy 官方文件。</p>
+
+        <h2>實際應用</h2>
+        <ol>
+          <li>
+            <strong>JPEG 靜態影像壓縮中的 8×8 區塊 DCT</strong>：
+            在常見的 JPEG 基準編碼流程中，影像先轉成亮度與色度通道（YCbCr）並切為 8×8 區塊，再做二維 Type-II DCT，拆成 1 個直流（DC）與 63 個交流（AC）係數。因為人眼對高頻細微亮度變化較不敏感，系統會在後續量化步驟把高頻係數大幅縮小甚至歸零，進而減少檔案大小。
+            <br>來源與支持的主張：ITU-T Recommendation T.81 / ISO/IEC 10918-1（1992）明確定義了 8×8 正／反離散餘弦轉換（FDCT/IDCT）與量化表搭配作為基準壓縮核心；Ahmed 等人（1974）則證實 DCT 在典型相關影像訊號上的能量集中表現優於 DFT。
+          </li>
+          <li>
+            <strong>JPEG 2000 的多解析度 DWT 編碼與漸進式傳輸</strong>：
+            JPEG 2000 捨棄固定 8×8 區塊 DCT，改用離散小波轉換（無失真模式採用 Le Gall 5/3 小波，有失真模式採用 Daubechies 9/7 小波）對影像做多層次分解。這種結構讓接收端可以先解碼低解析度的 LL 子帶快速顯示預覽圖，再隨網路頻寬逐步補上高頻細節，也大幅降低高壓縮比下的方塊失真，因此常見於 DICOM 醫療影像與數位電影格式。
+            <br>來源與支持的主張：ITU-T Recommendation T.800 / ISO/IEC 15444-1 規範了 5/3 與 9/7 兩種小波濾波器組，以及基於子帶分解的解析度漸進解碼機制。
+          </li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>延伸閱讀：五項附註資源</h2>
+        <ol>
+          <li>
+            <strong>Discrete Cosine Transform</strong>｜N. Ahmed, T. Natarajan, and K. R. Rao｜學術論文（<em>IEEE Transactions on Computers</em>, Vol. C-23, No. 1, pp. 90–93），1974｜
+            DOI：<a href="https://doi.org/10.1109/T-C.1974.223784" target="_blank" rel="noopener noreferrer">https://doi.org/10.1109/T-C.1974.223784</a>｜
+            支持概念：DCT 的原始定義、與 DFT 的能量集中度對照｜
+            閱讀理由：這是提出 DCT 的奠基論文，篇幅精簡卻清楚說明為何 DCT 在影像這類高度相關的資料上表現接近理論最佳（KLT）且比 DFT 更適合壓縮，適合用來確認教科書結論的原始出處。
+          </li>
+          <li>
+            <strong>Recommendation ITU-T T.81 (ISO/IEC 10918-1): Information technology – Digital compression and coding of continuous-tone still images – Requirements and guidelines</strong>｜ITU-T / ISO/IEC｜國際技術標準，1992｜
+            網址：<a href="https://www.itu.int/rec/T-REC-T.81" target="_blank" rel="noopener noreferrer">https://www.itu.int/rec/T-REC-T.81</a>｜
+            支持概念：JPEG 基準編碼中的 8×8 2D-DCT 流程與量化分工（案例一依據）｜
+            閱讀理由：與其看二手整理，直接查閱 JPEG 官方標準能最準確看到 FDCT/IDCT 公式、區塊切分與量化步驟的介面關係，也方便釐清「轉換」與「壓縮」各自的責任邊界。
+          </li>
+          <li>
+            <strong>Recommendation ITU-T T.800 (ISO/IEC 15444-1): Information technology – JPEG 2000 image coding system: Core coding system</strong>｜ITU-T / ISO/IEC｜國際技術標準，2000（後續含多版修訂）｜
+            網址：<a href="https://www.itu.int/rec/T-REC-T.800" target="_blank" rel="noopener noreferrer">https://www.itu.int/rec/T-REC-T.800</a>｜
+            支持概念：DWT 多解析度子帶分解、5/3 無失真與 9/7 有失真小波架構（案例二依據）｜
+            閱讀理由：這份標準清楚界定小波轉換如何落地在實務影像系統裡，包含為何採用濾波器組實作與支援漸進式傳輸，對比較 DCT 與 DWT 的工程取捨很有幫助。
+          </li>
+          <li>
+            <strong>Fourier Transforms (<code>scipy.fft</code>) Tutorial</strong>｜SciPy Developers｜開源軟體官方技術文件，持續維護｜
+            網址：<a href="https://docs.scipy.org/doc/scipy/tutorial/fft.html" target="_blank" rel="noopener noreferrer">https://docs.scipy.org/doc/scipy/tutorial/fft.html</a>｜
+            支持概念：DFT（FFT）與 DCT（Type I–IV）的實務計算介面、正規化方式與運算效率｜
+            閱讀理由：把課堂公式對應到實際工程函式庫，除了說明一維與二維 FFT/DCT 的呼叫方式與正規化差異，也能直觀看到不同資料長度對計算效率的影響。
+          </li>
+          <li>
+            <strong>The Scientist and Engineer's Guide to Digital Signal Processing（Ch. 8 &amp; Ch. 24）</strong>｜Steven W. Smith｜線上工程教科書，1997（線上版持續提供）｜
+            網址：<a href="https://www.dspguide.com/" target="_blank" rel="noopener noreferrer">https://www.dspguide.com/</a>｜
+            支持概念：空間域與頻域的直覺意義、DFT 頻譜解讀與影像頻域濾波｜
+            閱讀理由：這本書用很少的純數學推導、改以大量工程圖解解釋離散傅立葉轉換和影像頻譜，如果對「為什麼圖片會有高頻和低頻」還停留在公式層面，這份教材最容易建立直覺。
+          </li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>與其他章節的關係</h2>
+        <ul>
+          <li><a href="section-1.html">第 1 章：數位多媒體表示法</a>：頻域轉換處理的不是連續類比訊號，而是經過第 1 章所述「取樣與量化」後的離散像素陣列；取樣率與位元深度直接決定了轉換後的最高可解析頻率與數值動態範圍。</li>
+          <li><a href="section-5.html">第 5 章：色彩空間轉換</a>：在實務影像編碼管線（如 JPEG）中，通常會先在第 5 章的步驟把 RGB 轉成 YCbCr 並進行色度次取樣，把亮度與色彩資訊分開後，再送進本章的 DCT 進行頻率能量集中。</li>
+          <li><a href="section-6.html">第 6 章：高效率多媒體處理</a>：直接照定義計算 DFT 複雜度偏高，實務上必須仰賴 FFT、快速 DCT 與濾波器組等演算法設計，並搭配第 6 章討論的記憶體存取模式與硬體平行運算，才能滿足即時影音處理的需求。</li>
+        </ul>
+
+        <h2>學習反思</h2>
+        <p>
+          整理這章最大的收穫，是把 DFT、DCT 與 DWT 放進同一個脈絡對照，理解它們各自適用的場景。以前常誤以為影像做完 DCT 檔案就會直接變小，其實頻域轉換本身是可逆的，資料量沒有減少，真正刪減細節的是後面的量化步驟。我也透過 Ahmed 等人（1974）與 ITU-T T.81 查證，JPEG 採用 8×8 Type-II DCT 而非 DFT，主因是純實數運算且能量更集中於低頻。
+        </p>
+
+        <h2>AI and Source Use</h2>
+        <p>
+          本頁製作過程中曾使用生成式 AI 工具（Google Gemini）協助梳理章節架構、潤飾段落語句、規劃比較表欄位與繪製自製 SVG 概念圖骨架。所有技術定義、複雜度描述、案例主張與外部文獻皆未直接採信 AI 生成內容，而是由本人親自檢閱 Ahmed 等人（1974）、ITU-T T.81、ITU-T T.800、SciPy 官方文件與 DSP Guide 進行核實與連結測試後，以自身理解整理撰寫。
+        </p>
+      </section>
+    </main>
+    <footer>Topic #3 多媒體轉換與處理 · 第 4 章：頻域轉換（黃睿竑）</footer>
+  </body>
+</html>
